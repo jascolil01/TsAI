@@ -14,8 +14,8 @@ demo to pitch to management and IT before a company-wide rollout.
 | Platform | Web app, installable on iPad from Safari ("Add to Home Screen"), so it runs full-screen like a native app (a PWA). |
 | Hosting | Cloud. Technicians have reliable internet at the machines. |
 | Users | Whole company eventually, possibly several sites. |
-| Roles | Admins/leads upload and manage documents. Technicians chat, add photos and log repairs. |
-| Login | Undecided (IT to confirm). Start with email sign-in; add Microsoft 365 or Google single sign-on later. |
+| Roles | Admin (manages accounts), lead (manages machines, labels and, from Phase 2, documents) and technician (finds machines; chats, adds photos and logs repairs once those phases land). |
+| Login | Undecided (IT to confirm). Built now: email and password, accounts created by admins. Microsoft 365 or Google single sign-on can be added later. |
 | Machine selection | Scan a QR label on the machine, or search by site, line, model or asset number. |
 | Scale | Large fleet (100+ machines, thousands of documents). The pilot covers 2 to 5 machines. |
 | Languages | Mixed. Manuals in several languages; each technician gets answers in their preferred language. |
@@ -46,9 +46,11 @@ demo to pitch to management and IT before a company-wide rollout.
 | Piece | Choice | Why |
 |---|---|---|
 | App | Next.js (TypeScript), installable PWA | One codebase for iPad, phone and PC; camera access for photos and QR scans. |
-| Database, auth, file storage | Supabase (Postgres + pgvector) | Cheap to start, handles logins (email, Microsoft, Google), stores files, and does both keyword and vector search. Can move to the company's cloud later. |
+| Database | Neon Postgres, added from Vercel's Storage tab (pgvector for search in Phase 3) | One bill and one dashboard with the app; does both keyword and vector search. Plain Postgres, so it can move to the company's cloud later. |
+| Sign-in and roles | Built into the app (Better Auth) | No extra service. Email and password now; Microsoft 365 or Google sign-on can be added when IT decides. |
+| File storage | Chosen in Phase 2 (Vercel Blob or S3-compatible storage) | Holds uploaded documents and page images, never the Git repository. |
 | Hosting | Vercel, plus a background worker for document processing | Simple deploys; large PDFs are processed in the background, not during a web request. |
-| AI | Claude (Anthropic API), model `claude-opus-5-5` | Reads PDFs and images natively, so it can read schematics and photos; built-in citations give page numbers; handles many languages. |
+| AI | Claude Opus (Anthropic API), the latest version when Phase 3 is built | Reads PDFs and images natively, so it can read schematics and photos; built-in citations give page numbers; handles many languages. |
 | Search embeddings | Voyage AI multilingual embeddings | Anthropic has no embeddings model of its own; Voyage is the one it recommends. |
 
 ### How documents are processed (ingestion)
@@ -88,18 +90,19 @@ Bulk processing runs through the Message Batches API at half price.
 
 ## Data model (first draft)
 
-- **Site** → **Line** → **Machine** (asset number, serial, QR code)
+- **Site** → **Machine** (asset number, line/area, serial, permanent QR label code). Line is a
+  free-text field on the machine for now.
 - **Machine model**: documents shared by every unit of that model
 - **Document** (attached to a model or to a single machine) → **Page** (image, text, schematic
   description, language) → search chunks
-- **User** (role: admin or technician, preferred language)
+- **User** (role: admin, lead or technician; preferred language)
 - **Conversation** (machine, messages, photos)
 - **Repair log** (machine, symptom, cause, fix, parts, technician, date, verified by)
 
 ## Build phases
 
-1. **Foundation.** App skeleton, iPad install, sign-in, admin/technician roles, sites/machines,
-   printable QR labels.
+1. **Foundation. Built.** App skeleton, iPad install, sign-in, admin/lead/technician roles,
+   sites/models/machines, QR scanning and printable QR labels. See the README for deploy steps.
 2. **Document library.** Admin upload, background processing, page viewer.
 3. **Chat with citations.** Search plus Claude answers, citations open the page.
 4. **Photos and guided steps.**
@@ -125,7 +128,8 @@ Bulk processing runs through the Message Batches API at half price.
    as TIA Portal XML/source exports or a PDF printout; other brands as a PDF printout.
 3. **5 to 10 real past breakdowns per pilot machine with the known fix.** These are the accuracy test.
 4. Check informally with IT whether company policy allows company or OEM documents to be uploaded
-   to cloud services (Supabase, Anthropic, Voyage) for a pilot.
-5. Accounts when we reach those phases: Anthropic Console, Supabase, Vercel, Voyage AI.
+   to cloud services (Vercel, Neon, Anthropic, Voyage) for a pilot.
+5. Accounts: Vercel now (the Neon database is added from inside Vercel); Anthropic Console and
+   Voyage AI when we reach Phase 2/3.
 
 Documents are never committed to this Git repository; they live only in the app's file storage.
